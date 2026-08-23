@@ -1,7 +1,17 @@
 package com.molat.jobtracker.service;
 
+import com.molat.jobtracker.dto.JobApplicationResponse;
+import com.molat.jobtracker.exception.JobApplicationNotFoundException;
+import com.molat.jobtracker.mapper.JobApplicationMapper;
 import com.molat.jobtracker.model.JobApplication;
 import com.molat.jobtracker.repository.JobApplicationRepository;
+import com.molat.jobtracker.specification.JobApplicationSpecification;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,17 +25,27 @@ public class JobApplicationService {
         this.repository = repository;
     }
 
-    public List<JobApplication> getAllJobs() {
-        return repository.findAll();
+    public List<JobApplicationResponse> getAllJobs() {
+
+        return repository.findAll()
+                .stream()
+                .map(JobApplicationMapper::toResponse)
+                .toList();
     }
 
-    public JobApplication saveJob(JobApplication job) {
-        return repository.save(job);
+    public JobApplicationResponse saveJob(JobApplication job) {
+
+        JobApplication savedJob = repository.save(job);
+
+        return JobApplicationMapper.toResponse(savedJob);
     }
 
-    public JobApplication updateJob(Long id, JobApplication updatedJob) {
+    public JobApplicationResponse updateJob(
+            Long id,
+            JobApplication updatedJob) {
+
         JobApplication existingJob = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Job application not found"));
+                .orElseThrow(() -> new JobApplicationNotFoundException(id));
 
         existingJob.setCompany(updatedJob.getCompany());
         existingJob.setPosition(updatedJob.getPosition());
@@ -36,14 +56,94 @@ public class JobApplicationService {
         existingJob.setAppliedDate(updatedJob.getAppliedDate());
         existingJob.setSalary(updatedJob.getSalary());
 
-        return repository.save(existingJob);
+        JobApplication savedJob = repository.save(existingJob);
+
+        return JobApplicationMapper.toResponse(savedJob);
     }
 
     public void deleteJob(Long id) {
-        repository.deleteById(id);
+
+        JobApplication job = repository.findById(id)
+                .orElseThrow(() -> new JobApplicationNotFoundException(id));
+
+        repository.delete(job);
     }
 
-    public List<JobApplication> searchByCompany(String company) {
-        return repository.findByCompanyContainingIgnoreCase(company);
+    public List<JobApplicationResponse> searchByCompany(String company) {
+
+        return repository.findByCompanyContainingIgnoreCase(company)
+                .stream()
+                .map(JobApplicationMapper::toResponse)
+                .toList();
+    }
+
+    public List<JobApplicationResponse> filterByStatus(String status) {
+
+        return repository.findByStatusIgnoreCase(status)
+                .stream()
+                .map(JobApplicationMapper::toResponse)
+                .toList();
+    }
+
+    public List<JobApplicationResponse> filterByCompanyAndStatus(
+            String company,
+            String status) {
+
+        return repository
+                .findByCompanyIgnoreCaseAndStatusIgnoreCase(company, status)
+                .stream()
+                .map(JobApplicationMapper::toResponse)
+                .toList();
+    }
+
+    public List<JobApplicationResponse> getJobsSorted(
+            String field,
+            String direction) {
+
+        Sort sort = direction.equalsIgnoreCase("desc")
+                ? Sort.by(field).descending()
+                : Sort.by(field).ascending();
+
+        return repository.findAll(sort)
+                .stream()
+                .map(JobApplicationMapper::toResponse)
+                .toList();
+    }
+
+    public Page<JobApplicationResponse> getJobsPage(
+            int page,
+            int size) {
+
+        return repository.findAll(
+                PageRequest.of(page, size)
+        ).map(JobApplicationMapper::toResponse);
+    }
+
+    public Page<JobApplicationResponse> searchJobs(
+            String company,
+            String status,
+            String country,
+            int page,
+            int size,
+            String sortBy,
+            String direction) {
+
+        Sort sort = direction.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                sort
+        );
+
+        Specification<JobApplication> specification =
+                JobApplicationSpecification.hasCompany(company)
+                        .and(JobApplicationSpecification.hasStatus(status))
+                        .and(JobApplicationSpecification.hasCountry(country));
+
+        return repository.findAll(specification, pageable)
+                .map(JobApplicationMapper::toResponse);
     }
 }
