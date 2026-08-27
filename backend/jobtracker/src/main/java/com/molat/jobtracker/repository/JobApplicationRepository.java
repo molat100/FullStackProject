@@ -18,4 +18,6 @@ public interface JobApplicationRepository
             String company,
             String status
     );
+
+    long countByStatusIgnoreCase(String status);
 }

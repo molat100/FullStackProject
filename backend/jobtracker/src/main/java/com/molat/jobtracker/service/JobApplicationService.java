@@ -6,7 +6,7 @@ import com.molat.jobtracker.mapper.JobApplicationMapper;
 import com.molat.jobtracker.model.JobApplication;
 import com.molat.jobtracker.repository.JobApplicationRepository;
 import com.molat.jobtracker.specification.JobApplicationSpecification;
-
+import com.molat.jobtracker.dto.JobStatisticsResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -146,4 +146,21 @@ public class JobApplicationService {
         return repository.findAll(specification, pageable)
                 .map(JobApplicationMapper::toResponse);
     }
+    public JobStatisticsResponse getStatistics() {
+
+    long total = repository.count();
+
+    long applied = repository.countByStatusIgnoreCase("Applied");
+    long interview = repository.countByStatusIgnoreCase("Interview");
+    long rejected = repository.countByStatusIgnoreCase("Rejected");
+    long offer = repository.countByStatusIgnoreCase("Offer");
+
+    return new JobStatisticsResponse(
+            total,
+            applied,
+            interview,
+            rejected,
+            offer
+    );
+}
 }

@@ -1,7 +1,16 @@
 import { useEffect, useState } from "react";
+import "./App.css";
 
 function App() {
   const [jobs, setJobs] = useState([]);
+
+  const [stats, setStats] = useState({
+    total: 0,
+    applied: 0,
+    interview: 0,
+    rejected: 0,
+    offer: 0,
+  });
 
   const [newJob, setNewJob] = useState({
     company: "",
@@ -25,6 +34,7 @@ function App() {
 
   useEffect(() => {
     fetchJobs(0);
+    fetchStats();
   }, []);
 
   // جلب الوظائف مع Pagination + Search + Filter
@@ -62,6 +72,24 @@ function App() {
         setJobs(data.content);
         setCurrentPage(data.number);
         setTotalPages(data.totalPages);
+      })
+      .catch((error) => {
+        console.error("Error:", error);
+      });
+  };
+
+  // جلب الإحصائيات
+  const fetchStats = () => {
+    fetch("http://localhost:8081/api/jobs/stats")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Failed to fetch statistics");
+        }
+
+        return response.json();
+      })
+      .then((data) => {
+        setStats(data);
       })
       .catch((error) => {
         console.error("Error:", error);
@@ -112,6 +140,7 @@ function App() {
         .then(() => {
           resetForm();
           fetchJobs(currentPage);
+          fetchStats();
         })
         .catch((error) => {
           console.error("Error:", error);
@@ -138,9 +167,9 @@ function App() {
       .then(() => {
         resetForm();
 
-        // نرجع لأول صفحة
         setCurrentPage(0);
         fetchJobs(0);
+        fetchStats();
       })
       .catch((error) => {
         console.error("Error:", error);
@@ -158,6 +187,7 @@ function App() {
         }
 
         fetchJobs(currentPage);
+        fetchStats();
       })
       .catch((error) => {
         console.error("Error:", error);
@@ -233,6 +263,34 @@ function App() {
   return (
     <div>
       <h1>Full-Stack AI Job Assistant</h1>
+
+      {/* Statistics Dashboard */}
+      <div className="stats-container">
+        <div className="stat-card">
+          <h3>Total Applications</h3>
+          <p>{stats.total}</p>
+        </div>
+
+        <div className="stat-card">
+          <h3>Applied</h3>
+          <p>{stats.applied}</p>
+        </div>
+
+        <div className="stat-card">
+          <h3>Interviews</h3>
+          <p>{stats.interview}</p>
+        </div>
+
+        <div className="stat-card">
+          <h3>Offers</h3>
+          <p>{stats.offer}</p>
+        </div>
+
+        <div className="stat-card">
+          <h3>Rejected</h3>
+          <p>{stats.rejected}</p>
+        </div>
+      </div>
 
       <h2>
         {editingId !== null
@@ -419,11 +477,8 @@ function App() {
           {jobs.map((job) => (
             <tr key={job.id}>
               <td>{job.company}</td>
-
               <td>{job.position}</td>
-
               <td>{job.country}</td>
-
               <td>{job.status}</td>
 
               <td>

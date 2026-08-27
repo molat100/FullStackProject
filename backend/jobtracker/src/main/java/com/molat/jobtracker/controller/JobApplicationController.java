@@ -3,7 +3,7 @@ package com.molat.jobtracker.controller;
 import com.molat.jobtracker.dto.JobApplicationResponse;
 import com.molat.jobtracker.model.JobApplication;
 import com.molat.jobtracker.service.JobApplicationService;
-
+import com.molat.jobtracker.dto.JobStatisticsResponse;
 import jakarta.validation.Valid;
 
 import org.springframework.data.domain.Page;
@@ -116,5 +116,11 @@ public class JobApplicationController {
                 sortBy,
                 direction
         );
-    }
+         }
+        // إحصائيات طلبات التوظيف
+@GetMapping("/stats")
+public JobStatisticsResponse getStatistics() {
+    return service.getStatistics();
+}
+   
 }
